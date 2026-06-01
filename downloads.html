@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Downloads — Mlay560 Repair Shop</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #050a14;
+      --bg2: #0a1628;
+      --blue: #0d6efd;
+      --cyan: #00d4ff;
+      --glow: 0 0 20px rgba(0,212,255,0.4);
+      --text: #e0eaff;
+      --muted: #7a90b5;
+      --card: #0d1f3c;
+      --border: rgba(0,212,255,0.15);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Exo 2', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* NAV */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 2.5rem;
+      background: rgba(5,10,20,0.95);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: 1.2rem;
+      color: var(--cyan);
+      text-shadow: var(--glow);
+      letter-spacing: 2px;
+      text-decoration: none;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      transition: color 0.3s;
+    }
+
+    .back-btn:hover { color: var(--cyan); }
+
+    /* HERO */
+    .page-hero {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 5rem 2rem 3rem;
+    }
+
+    .page-hero .badge {
+      display: inline-block;
+      background: rgba(0,212,255,0.1);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      font-size: 0.75rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      padding: 0.4rem 1.2rem;
+      border-radius: 999px;
+      margin-bottom: 1.5rem;
+    }
+
+    .page-hero h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      font-weight: 900;
+      line-height: 1.15;
+      margin-bottom: 0.75rem;
+    }
+
+    .page-hero h1 span {
+      color: var(--cyan);
+      text-shadow: var(--glow);
+    }
+
+    .page-hero p {
+      color: var(--muted);
+      font-size: 1rem;
+      max-width: 480px;
+      margin: 0 auto;
+      line-height: 1.7;
+    }
+
+    .hero-glow {
+      position: absolute;
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(13,110,253,0.12) 0%, transparent 70%);
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    /* SECTION TAG */
+    .section-tag {
+      display: inline-block;
+      color: var(--cyan);
+      font-size: 0.75rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+    }
+
+    .section-line {
+      width: 60px; height: 3px;
+      background: linear-gradient(90deg, var(--blue), var(--cyan));
+      margin: 0.75rem auto 0;
+      border-radius: 3px;
+    }
+
+    /* DOWNLOADS */
+    .downloads-section {
+      position: relative;
+      z-index: 1;
+      padding: 3rem 2rem 5rem;
+      flex: 1;
+    }
+
+    .download-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.5rem;
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 600px) {
+      .download-grid { grid-template-columns: 1fr; }
+      nav { padding: 1rem 1.25rem; }
+    }
+
+    .download-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2.5rem 2rem;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      transition: all 0.3s;
+    }
+
+    .download-card:hover {
+      border-color: var(--cyan);
+      transform: translateY(-5px);
+      box-shadow: 0 10px 40px rgba(0,212,255,0.1);
+    }
+
+    .download-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--blue), var(--cyan));
+    }
+
+    .download-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 0%, rgba(0,212,255,0.06) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .download-icon {
+      font-size: 2.8rem;
+      margin-bottom: 1rem;
+      display: block;
+      filter: drop-shadow(0 0 12px rgba(0,212,255,0.5));
+    }
+
+    .download-card h3 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.95rem;
+      color: var(--text);
+      margin-bottom: 0.4rem;
+      letter-spacing: 1px;
+    }
+
+    .file-name {
+      font-size: 0.78rem;
+      color: var(--cyan);
+      letter-spacing: 1px;
+      margin-bottom: 1.25rem;
+      font-family: monospace;
+      background: rgba(0,212,255,0.07);
+      padding: 0.25rem 0.75rem;
+      border-radius: 4px;
+      border: 1px solid rgba(0,212,255,0.2);
+    }
+
+    .download-card p {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-bottom: 1.75rem;
+      line-height: 1.6;
+    }
+
+    .btn-download {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.85rem 2rem;
+      background: linear-gradient(135deg, var(--blue), var(--cyan));
+      color: var(--bg);
+      font-family: 'Exo 2', sans-serif;
+      font-weight: 700;
+      font-size: 0.85rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      text-decoration: none;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 0 30px rgba(0,212,255,0.35), 0 4px 20px rgba(13,110,253,0.4);
+      transition: all 0.3s;
+      position: relative;
+      z-index: 1;
+      margin-top: auto;
+    }
+
+    .btn-download:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 0 50px rgba(0,212,255,0.55), 0 8px 30px rgba(13,110,253,0.5);
+      filter: brightness(1.1);
+    }
+
+    .btn-download svg {
+      width: 16px; height: 16px;
+      flex-shrink: 0;
+    }
+
+    /* SEARCH */
+    .search-wrapper {
+      max-width: 860px;
+      margin: 0 auto 2.5rem;
+      position: relative;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 0.9rem 1.25rem 0.9rem 3rem;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font-family: 'Exo 2', sans-serif;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+
+    .search-input::placeholder { color: var(--muted); }
+
+    .search-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 20px rgba(0,212,255,0.15);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+      width: 18px; height: 18px;
+    }
+
+    .no-results {
+      display: none;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.95rem;
+      padding: 2rem 0;
+      grid-column: 1 / -1;
+    }
+
+    /* FOOTER */
+    footer {
+      position: relative;
+      z-index: 1;
+      background: var(--bg2);
+      border-top: 1px solid var(--border);
+      text-align: center;
+      padding: 2rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    footer .footer-logo {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.1rem;
+      color: var(--cyan);
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <a href="index.html" class="logo">MLAY<span style="color:#0d6efd">560</span></a>
+    <a href="index.html" class="back-btn">
+      ← Back to Home
+    </a>
+  </nav>
+
+  <!-- HERO -->
+  <div class="page-hero">
+    <div class="hero-glow"></div>
+    <div class="badge">🎮 Game Files & GFX</div>
+    <h1>Download <span>Center</span></h1>
+    <p>All available files and GFX packs in one place. Click any button to get your download.</p>
+  </div>
+
+  <!-- DOWNLOADS -->
+  <section class="downloads-section">
+    <div style="text-align:center; margin-bottom:2.5rem;">
+      <div class="section-tag">Available Files</div>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="search-wrapper">
+      <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input type="text" class="search-input" id="searchInput" placeholder="Search files..."/>
+    </div>
+
+    <div class="download-grid" id="downloadGrid">
+
+      <!-- Card 1: Code Post GFX -->
+      <div class="download-card">
+        <span class="download-icon">🎨</span>
+        <h3>Download Code Post GFX Here</h3>
+        <div class="file-name">code_post_gfx</div>
+        <p>Exclusive GFX pack — click below to download instantly.</p>
+        <a href="https://payhip.com/b/j0aZJ" target="_blank" rel="noopener noreferrer" class="btn-download">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          Click To Download
+        </a>
+      </div>
+
+      <!-- Card 2: COD Pre GFX Fix -->
+      <div class="download-card">
+        <span class="download-icon">🎮</span>
+        <h3>Call of Duty 3 Missing Files Fix</h3>
+        <div class="file-name">code_pre_gfx.ff</div>
+        <p>Required missing file for Call of Duty 3 — restores game functionality.</p>
+        <a href="https://payhip.com/b/kRexU" target="_blank" rel="noopener noreferrer" class="btn-download">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          Click To Download
+        </a>
+      </div>
+
+      <!-- Card 3: code_post_gfx.mp.rar -->
+      <div class="download-card">
+        <span class="download-icon">📦</span>
+        <h3>code_post_gfx.mp.rar</h3>
+        <div class="file-name">code_post_gfx.mp.rar</div>
+        <p>Click below to download instantly.</p>
+        <a href="https://payhip.com/b/VCZea" target="_blank" rel="noopener noreferrer" class="btn-download">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          Click To Download
+        </a>
+      </div>
+
+      <!-- Card 4: New Download -->
+      <div class="download-card">
+        <span class="download-icon">🛡️</span>
+        <h3>Windows Defender Control</h3>
+        <div class="file-name">windows_defender_control</div>
+        <p>Take full control of Windows Defender — click below to download instantly.</p>
+        <a href="https://payhip.com/b/42NJ9" target="_blank" rel="noopener noreferrer" class="btn-download">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          Click To Download
+        </a>
+      </div>
+
+      <p class="no-results" id="noResults">No files found matching your search.</p>
+
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-logo">MLAY560 REPAIR SHOP</div>
+    <p>© 2024 Mlay560 Repair Shop. All rights reserved.</p>
+    <p style="margin-top:0.5rem;">Fast • Reliable • Affordable</p>
+  </footer>
+
+  <script>
+    const searchInput = document.getElementById('searchInput');
+    const cards = document.querySelectorAll('.download-card');
+    const noResults = document.getElementById('noResults');
+
+    searchInput.addEventListener('input', () => {
+      const query = searchInput.value.toLowerCase().trim();
+      let visible = 0;
+
+      cards.forEach(card => {
+        const text = card.innerText.toLowerCase();
+        if (text.includes(query)) {
+          card.style.display = '';
+          visible++;
+        } else {
+          card.style.display = 'none';
+        }
+      });
+
+      noResults.style.display = visible === 0 ? 'block' : 'none';
+    });
+  </script>
+
+</body>
+</html>

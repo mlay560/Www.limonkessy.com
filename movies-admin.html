@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Movies Admin — Mlay560</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+    :root {
+      --bg:#050a14; --bg2:#0a1628; --blue:#0d6efd; --cyan:#00d4ff;
+      --glow:0 0 20px rgba(0,212,255,0.4); --text:#e0eaff;
+      --muted:#7a90b5; --card:#0d1f3c; --border:rgba(0,212,255,0.15);
+      --red:#ff4444; --green:#00e676; --orange:#ff9800;
+    }
+    html { scroll-behavior:smooth; }
+    body { font-family:'Exo 2',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden; }
+    body::before { content:''; position:fixed; inset:0; background-image:linear-gradient(rgba(0,212,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,0.03) 1px,transparent 1px); background-size:40px 40px; pointer-events:none; z-index:0; }
+
+    /* GATE (login check) */
+    #gate { position:fixed; inset:0; z-index:300; display:flex; flex-direction:column; align-items:center; justify-content:center; background:var(--bg); gap:1rem; text-align:center; padding:2rem; }
+    #gate.hidden { display:none; }
+    .gate-title { font-family:'Orbitron',sans-serif; font-size:1.3rem; font-weight:900; color:var(--cyan); }
+    .gate-msg { color:var(--muted); font-size:0.9rem; max-width:360px; line-height:1.6; }
+    .gate-btn { margin-top:0.5rem; display:inline-flex; align-items:center; gap:0.5rem; padding:0.75rem 2rem; background:linear-gradient(135deg,var(--blue),var(--cyan)); color:var(--bg); font-family:'Exo 2',sans-serif; font-weight:700; font-size:0.85rem; letter-spacing:1px; text-transform:uppercase; text-decoration:none; border-radius:8px; }
+    .spinner { width:44px; height:44px; border:3px solid rgba(0,212,255,0.12); border-top-color:var(--cyan); border-radius:50%; animation:spin 0.8s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+
+    /* NAV */
+    nav { position:sticky; top:0; z-index:100; display:flex; justify-content:space-between; align-items:center; padding:1rem 2rem; background:rgba(5,10,20,0.97); backdrop-filter:blur(12px); border-bottom:1px solid var(--border); }
+    .logo { font-family:'Orbitron',sans-serif; font-weight:900; font-size:1.1rem; color:var(--cyan); text-shadow:var(--glow); letter-spacing:2px; text-decoration:none; }
+    .logo span { color:var(--blue); }
+    .admin-badge { background:linear-gradient(135deg,rgba(255,68,68,0.15),rgba(255,68,68,0.05)); border:1px solid rgba(255,68,68,0.4); color:#ff7a7a; font-size:0.7rem; font-weight:700; letter-spacing:2px; text-transform:uppercase; padding:0.3rem 0.75rem; border-radius:999px; }
+    .nav-right { display:flex; align-items:center; gap:1rem; }
+    .nav-user { color:var(--muted); font-size:0.85rem; font-weight:600; }
+    .signout-btn { background:transparent; border:1px solid rgba(255,68,68,0.35); color:#ff7a7a; font-family:'Exo 2',sans-serif; font-size:0.78rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; padding:0.4rem 1rem; border-radius:6px; cursor:pointer; transition:all 0.2s; }
+    .signout-btn:hover { background:rgba(255,68,68,0.1); border-color:#ff4444; }
+    .view-site-btn { display:inline-flex; align-items:center; gap:0.4rem; padding:0.4rem 1rem; background:rgba(0,212,255,0.08); border:1px solid var(--border); color:var(--cyan); font-family:'Exo 2',sans-serif; font-size:0.78rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; text-decoration:none; border-radius:6px; transition:all 0.2s; }
+    .view-site-btn:hover { background:rgba(0,212,255,0.15); border-color:var(--cyan); }
+    .back-admin-btn { display:inline-flex; align-items:center; gap:0.4rem; padding:0.4rem 1rem; background:rgba(168,85,247,0.1); border:1px solid rgba(168,85,247,0.35); color:#c084fc; font-family:'Exo 2',sans-serif; font-size:0.78rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; text-decoration:none; border-radius:6px; transition:all 0.2s; }
+    .back-admin-btn:hover { background:rgba(168,85,247,0.2); border-color:#a855f7; color:#e879f9; box-shadow:0 0 14px rgba(168,85,247,0.25); }
+
+    main { position:relative; z-index:1; padding:2rem; max-width:1100px; margin:0 auto; }
+    .page-header { margin-bottom:2rem; }
+    .page-header h1 { font-family:'Orbitron',sans-serif; font-size:1.6rem; font-weight:900; color:var(--text); letter-spacing:2px; margin-bottom:0.35rem; }
+    .page-header p { color:var(--muted); font-size:0.85rem; }
+
+    /* KPI STRIP */
+    .kpi-strip { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:1rem; margin-bottom:2rem; }
+    .kpi-card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:1.25rem 1.5rem; position:relative; overflow:hidden; }
+    .kpi-card::before { content:''; position:absolute; top:0;left:0;right:0; height:3px; }
+    .kpi-card.cyan::before { background:linear-gradient(90deg,var(--blue),var(--cyan)); }
+    .kpi-card.green::before { background:linear-gradient(90deg,#00b248,var(--green)); }
+    .kpi-card.orange::before { background:linear-gradient(90deg,#e65100,var(--orange)); }
+    .kpi-label { font-size:0.65rem; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-bottom:0.5rem; }
+    .kpi-value { font-family:'Orbitron',sans-serif; font-size:2rem; font-weight:900; }
+    .kpi-card.cyan .kpi-value { color:var(--cyan); text-shadow:var(--glow); }
+    .kpi-card.green .kpi-value { color:var(--green); }
+    .kpi-card.orange .kpi-value { color:var(--orange); }
+    .kpi-icon { position:absolute; right:1rem; top:1rem; font-size:1.6rem; opacity:0.15; }
+
+    /* ADD MOVIE FORM */
+    .panel { background:var(--card); border:1px solid var(--border); border-radius:16px; overflow:hidden; margin-bottom:2rem; }
+    .panel-header { display:flex; justify-content:space-between; align-items:center; padding:1.25rem 1.5rem; border-bottom:1px solid var(--border); flex-wrap:wrap; gap:0.5rem; }
+    .panel-title { font-family:'Orbitron',sans-serif; font-size:0.9rem; font-weight:700; color:var(--text); letter-spacing:1px; }
+    .panel-body { padding:1.75rem; }
+
+    .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; }
+    @media(max-width:700px) { .form-grid { grid-template-columns:1fr; } }
+    .form-group { display:flex; flex-direction:column; gap:0.45rem; }
+    .form-group.full { grid-column:1/-1; }
+    label { font-size:0.72rem; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); }
+    label span { color:var(--red); margin-left:2px; }
+    input, textarea, select { width:100%; padding:0.75rem 1rem; background:rgba(0,212,255,0.04); border:1px solid var(--border); border-radius:10px; color:var(--text); font-family:'Exo 2',sans-serif; font-size:0.9rem; outline:none; transition:border-color 0.3s, box-shadow 0.3s; }
+    input::placeholder, textarea::placeholder { color:var(--muted); }
+    input:focus, textarea:focus, select:focus { border-color:var(--cyan); box-shadow:0 0 16px rgba(0,212,255,0.12); }
+    select option { background:var(--bg2); color:var(--text); }
+    textarea { resize:vertical; min-height:90px; }
+
+    .poster-preview { margin-top:0.75rem; max-width:160px; max-height:120px; object-fit:cover; border-radius:8px; border:1px solid var(--border); display:none; }
+
+    .form-actions { display:flex; gap:1rem; margin-top:1.5rem; flex-wrap:wrap; }
+    .btn-primary { display:inline-flex; align-items:center; gap:0.5rem; padding:0.85rem 2rem; background:linear-gradient(135deg,var(--blue),var(--cyan)); color:var(--bg); font-family:'Exo 2',sans-serif; font-weight:700; font-size:0.85rem; letter-spacing:1px; text-transform:uppercase; border:none; border-radius:8px; cursor:pointer; box-shadow:0 0 25px rgba(0,212,255,0.3); transition:all 0.3s; }
+    .btn-primary:hover:not(:disabled) { filter:brightness(1.12); box-shadow:0 0 40px rgba(0,212,255,0.5); transform:translateY(-2px); }
+    .btn-primary:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
+    .btn-outline { display:inline-flex; align-items:center; gap:0.5rem; padding:0.85rem 2rem; background:transparent; color:var(--muted); font-family:'Exo 2',sans-serif; font-weight:700; font-size:0.85rem; letter-spacing:1px; text-transform:uppercase; border:1px solid var(--border); border-radius:8px; cursor:pointer; transition:all 0.3s; }
+    .btn-outline:hover { border-color:var(--cyan); color:var(--cyan); }
+
+    /* SUCCESS / ERROR TOAST */
+    #toast { position:fixed; bottom:2rem; left:50%; transform:translateX(-50%) translateY(20px); background:var(--card); border:1px solid var(--cyan); border-radius:10px; padding:0.85rem 1.75rem; color:var(--text); font-size:0.88rem; font-weight:600; z-index:2000; box-shadow:0 0 30px rgba(0,212,255,0.2),0 10px 40px rgba(0,0,0,0.5); opacity:0; transition:opacity 0.3s,transform 0.3s; pointer-events:none; white-space:nowrap; }
+    #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+    #toast.error { border-color:var(--red); box-shadow:0 0 30px rgba(255,68,68,0.2); }
+
+    /* MOVIES LIST TABLE */
+    .tbl-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:0.83rem; }
+    thead { background:rgba(0,212,255,0.04); border-bottom:1px solid var(--border); }
+    th { padding:0.8rem 1rem; text-align:left; font-size:0.63rem; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--muted); white-space:nowrap; }
+    td { padding:0.8rem 1rem; border-bottom:1px solid rgba(0,212,255,0.04); vertical-align:middle; }
+    tr:last-child td { border-bottom:none; }
+    tr:hover td { background:rgba(0,212,255,0.025); }
+    .movie-thumb { width:40px; height:40px; object-fit:cover; border-radius:6px; border:1px solid var(--border); background:var(--bg2); display:flex; align-items:center; justify-content:center; font-size:1.2rem; }
+    .movie-thumb img { width:40px; height:40px; object-fit:cover; border-radius:6px; }
+    .title-cell { font-weight:700; color:var(--text); max-width:200px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .genre-pill { display:inline-block; font-size:0.62rem; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; padding:0.18rem 0.55rem; border-radius:999px; background:rgba(0,212,255,0.08); border:1px solid rgba(0,212,255,0.2); color:var(--cyan); }
+    .quality-pill { display:inline-block; font-size:0.62rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; padding:0.18rem 0.5rem; border-radius:4px; background:rgba(255,152,0,0.1); border:1px solid rgba(255,152,0,0.3); color:var(--orange); }
+    .date-cell { color:var(--muted); font-size:0.75rem; white-space:nowrap; }
+    .link-cell a { color:var(--cyan); text-decoration:none; font-size:0.78rem; max-width:140px; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .link-cell a:hover { text-decoration:underline; }
+
+    .btn-delete { background:transparent; border:1px solid rgba(255,68,68,0.3); color:#ff7a7a; font-family:'Exo 2',sans-serif; font-size:0.72rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; padding:0.35rem 0.75rem; border-radius:6px; cursor:pointer; transition:all 0.2s; white-space:nowrap; }
+    .btn-delete:hover { background:rgba(255,68,68,0.1); border-color:var(--red); }
+    .btn-edit { background:transparent; border:1px solid rgba(0,212,255,0.25); color:var(--cyan); font-family:'Exo 2',sans-serif; font-size:0.72rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; padding:0.35rem 0.75rem; border-radius:6px; cursor:pointer; transition:all 0.2s; white-space:nowrap; }
+    .btn-edit:hover { background:rgba(0,212,255,0.08); border-color:var(--cyan); }
+    .action-btns { display:flex; gap:0.5rem; }
+
+    .empty-row td { text-align:center; color:var(--muted); padding:3rem; }
+
+    /* CONFIRM MODAL */
+    .modal-overlay { position:fixed; inset:0; background:rgba(5,10,20,0.85); backdrop-filter:blur(6px); z-index:500; display:flex; align-items:center; justify-content:center; padding:2rem; }
+    .modal-overlay.hidden { display:none; }
+    .modal-box { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:2rem; max-width:400px; width:100%; text-align:center; }
+    .modal-icon { font-size:2.5rem; margin-bottom:1rem; display:block; }
+    .modal-title { font-family:'Orbitron',sans-serif; font-size:1.1rem; font-weight:900; color:var(--text); margin-bottom:0.5rem; }
+    .modal-msg { color:var(--muted); font-size:0.88rem; line-height:1.6; margin-bottom:1.5rem; }
+    .modal-actions { display:flex; gap:1rem; justify-content:center; flex-wrap:wrap; }
+    .btn-cancel { padding:0.65rem 1.5rem; background:transparent; border:1px solid var(--border); color:var(--muted); font-family:'Exo 2',sans-serif; font-size:0.82rem; font-weight:700; border-radius:8px; cursor:pointer; transition:all 0.2s; }
+    .btn-cancel:hover { border-color:var(--cyan); color:var(--cyan); }
+    .btn-confirm-del { padding:0.65rem 1.5rem; background:linear-gradient(135deg,#b71c1c,var(--red)); color:#fff; font-family:'Exo 2',sans-serif; font-size:0.82rem; font-weight:700; border:none; border-radius:8px; cursor:pointer; transition:all 0.2s; }
+    .btn-confirm-del:hover { filter:brightness(1.1); }
+
+    /* SEARCH movies list */
+    .table-search { width:100%; max-width:320px; padding:0.6rem 1rem; background:rgba(0,212,255,0.04); border:1px solid var(--border); border-radius:8px; color:var(--text); font-family:'Exo 2',sans-serif; font-size:0.85rem; outline:none; transition:border-color 0.3s; }
+    .table-search:focus { border-color:var(--cyan); }
+    .table-search::placeholder { color:var(--muted); }
+  </style>
+</head>
+<body>
+
+  <!-- AUTH GATE -->
+  <div id="gate">
+    <div class="spinner"></div>
+    <div class="gate-title">Checking Access…</div>
+    <div class="gate-msg">Verifying your admin credentials. Please wait.</div>
+  </div>
+
+  <!-- NAV (hidden until auth) -->
+  <nav id="main-nav" style="display:none">
+    <div style="display:flex;align-items:center;gap:1rem;">
+      <a href="index.html" class="logo">MLAY<span>560</span></a>
+      <span class="admin-badge">🎬 MOVIES ADMIN</span>
+    </div>
+    <div class="nav-right">
+      <a href="admin.html" class="back-admin-btn">← Admin Dashboard</a>
+      <a href="movies.html" class="view-site-btn" target="_blank">🌐 View Site</a>
+      <span class="nav-user" id="nav-user-name"></span>
+      <button class="signout-btn" id="signout-btn">Sign Out</button>
+    </div>
+  </nav>
+
+  <!-- MAIN (hidden until auth) -->
+  <main id="dashboard" style="display:none">
+    <div class="page-header">
+      <div style="font-size:0.72rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:0.6rem;display:flex;align-items:center;gap:0.5rem;">
+        <a href="index.html" style="color:var(--cyan);text-decoration:none;">Home</a>
+        <span style="opacity:0.4;">/</span>
+        <a href="admin.html" style="color:var(--cyan);text-decoration:none;">Admin</a>
+        <span style="opacity:0.4;">/</span>
+        Movies Manager
+      </div>
+      <h1>🎬 Movies Manager</h1>
+      <p>Add, edit and delete movie posts. Changes go live on the public site instantly.</p>
+    </div>
+
+    <!-- KPI STRIP -->
+    <div class="kpi-strip">
+      <div class="kpi-card cyan">
+        <div class="kpi-label">Total Movies</div>
+        <div class="kpi-value" id="kpi-total">—</div>
+        <div class="kpi-icon">🎬</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-label">Genres</div>
+        <div class="kpi-value" id="kpi-genres">—</div>
+        <div class="kpi-icon">🏷️</div>
+      </div>
+      <div class="kpi-card orange">
+        <div class="kpi-label">Added Today</div>
+        <div class="kpi-value" id="kpi-today">—</div>
+        <div class="kpi-icon">📅</div>
+      </div>
+    </div>
+
+    <!-- ADD / EDIT MOVIE FORM -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title" id="form-panel-title">➕ Add New Movie</div>
+        <button class="btn-outline" id="clear-form-btn" onclick="clearForm()" style="padding:0.4rem 1rem;font-size:0.75rem;">✖ Clear</button>
+      </div>
+      <div class="panel-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Movie Title <span>*</span></label>
+            <input type="text" id="f-title" placeholder="e.g. Avengers: Endgame"/>
+          </div>
+          <div class="form-group">
+            <label>Genre</label>
+            <input type="text" id="f-genre" placeholder="e.g. Action, Horror, Comedy"/>
+          </div>
+          <div class="form-group">
+            <label>Year</label>
+            <input type="number" id="f-year" placeholder="e.g. 2024" min="1900" max="2099"/>
+          </div>
+          <div class="form-group">
+            <label>Rating</label>
+            <input type="text" id="f-rating" placeholder="e.g. 8.5/10 or PG-13"/>
+          </div>
+          <div class="form-group">
+            <label>Quality</label>
+            <select id="f-quality">
+              <option value="">— Select Quality —</option>
+              <option value="4K UHD">4K UHD</option>
+              <option value="1080p BluRay">1080p BluRay</option>
+              <option value="1080p WEB-DL">1080p WEB-DL</option>
+              <option value="720p">720p</option>
+              <option value="480p">480p</option>
+              <option value="CAM">CAM</option>
+              <option value="HDRip">HDRip</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>File Size</label>
+            <input type="text" id="f-size" placeholder="e.g. 1.4 GB"/>
+          </div>
+          <div class="form-group full">
+            <label>Download Link <span>*</span></label>
+            <input type="url" id="f-download" placeholder="https://... (Google Drive, Mega, Mediafire, etc.)"/>
+          </div>
+          <div class="form-group full">
+            <label>Poster Image</label>
+            <input type="file" id="f-poster-file" accept="image/*" onchange="handlePosterFile(this)" style="padding:0.4rem;background:var(--bg2);border:1px solid var(--border);border-radius:8px;color:var(--text);width:100%;margin-bottom:0.5rem;cursor:pointer;"/>
+            <input type="url" id="f-poster" placeholder="Or paste an image URL (optional if file selected)" oninput="previewPoster(this.value)" style="margin-top:0.3rem;"/>
+            <div id="upload-progress-wrap" style="display:none;margin-top:0.5rem;">
+              <div style="font-size:0.8rem;color:var(--cyan);margin-bottom:4px;" id="upload-progress-label">Uploading...</div>
+              <div style="background:var(--bg2);border-radius:4px;height:6px;width:100%;"><div id="upload-progress-bar" style="height:6px;border-radius:4px;background:linear-gradient(90deg,var(--cyan),var(--purple));width:0%;transition:width 0.3s;"></div></div>
+            </div>
+            <img id="poster-preview" class="poster-preview" alt="Poster preview"/>
+          </div>
+          <div class="form-group full">
+            <label>Description</label>
+            <textarea id="f-desc" placeholder="Short description of the movie (optional)..."></textarea>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn-primary" id="submit-btn" onclick="submitMovie()">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+            Publish Movie
+          </button>
+          <button class="btn-outline" onclick="clearForm()">Cancel</button>
+        </div>
+        <div id="form-error" style="display:none;margin-top:1rem;color:var(--red);font-size:0.85rem;font-weight:600;"></div>
+      </div>
+    </div>
+
+    <!-- MOVIES LIST -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">🎞 All Movies</div>
+        <input type="text" class="table-search" id="table-search" placeholder="Search..." oninput="filterTable(this.value)"/>
+      </div>
+      <div class="panel-body" style="padding:0">
+        <div class="tbl-wrap">
+          <table id="movies-table">
+            <thead>
+              <tr>
+                <th>Poster</th>
+                <th>Title</th>
+                <th>Genre</th>
+                <th>Year</th>
+                <th>Quality</th>
+                <th>Size</th>
+                <th>Link</th>
+                <th>Added</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="movies-tbody">
+              <tr class="empty-row"><td colspan="9">Loading movies…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- DELETE CONFIRM MODAL -->
+  <div class="modal-overlay hidden" id="del-modal">
+    <div class="modal-box">
+      <span class="modal-icon">🗑️</span>
+      <div class="modal-title">Delete Movie?</div>
+      <div class="modal-msg" id="del-modal-msg">This will permanently remove the movie from the site.</div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeDelModal()">Cancel</button>
+        <button class="btn-confirm-del" id="del-confirm-btn">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, query, orderBy, onSnapshot, serverTimestamp, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getStorage, ref, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyArfqJ_HAJ1a6hKUlKwAwQvZ7cNmWvtqss",
+      authDomain: "mlay560-b1533.firebaseapp.com",
+      projectId: "mlay560-b1533",
+      storageBucket: "mlay560-b1533.firebasestorage.app",
+      messagingSenderId: "226518638846",
+      appId: "1:226518638846:web:fa3fcdebd1d8b0e22485af"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let allMovies = [];
+    let editingId = null;
+
+    // ── AUTH GATE ──────────────────────────────────────────────
+    if (sessionStorage.getItem('adm_auth') !== 'granted') {
+      document.getElementById('gate').innerHTML = `
+        <div style="font-size:2.5rem">🔐</div>
+        <div class="gate-title">Admin Access Required</div>
+        <div class="gate-msg">You must be logged in as an admin to access this page.</div>
+        <a href="admin-login.html" class="gate-btn">Go to Login</a>`;
+    } else {
+      document.getElementById('gate').classList.add('hidden');
+      document.getElementById('main-nav').style.display = 'flex';
+      document.getElementById('dashboard').style.display = 'block';
+      const adminName = sessionStorage.getItem('adm_user') || 'Admin';
+      document.getElementById('nav-user-name').textContent = '👋 ' + adminName;
+      loadMovies();
+    }
+
+    document.getElementById('signout-btn').onclick = async () => {
+      await signOut(auth);
+      window.location.href = 'admin-login.html';
+    };
+
+    // ── LOAD MOVIES (REAL-TIME) ───────────────────────────────
+    function loadMovies() {
+      const q = query(collection(db, 'movies'), orderBy('createdAt', 'desc'));
+      onSnapshot(q, (snap) => {
+        allMovies = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        updateKPIs();
+        renderTable(allMovies);
+      });
+    }
+
+    function updateKPIs() {
+      document.getElementById('kpi-total').textContent = allMovies.length;
+      const genres = new Set(allMovies.map(m => m.genre).filter(Boolean));
+      document.getElementById('kpi-genres').textContent = genres.size;
+      const today = new Date(); today.setHours(0,0,0,0);
+      const todayCount = allMovies.filter(m => {
+        if (!m.createdAt) return false;
+        return new Date(m.createdAt.seconds * 1000) >= today;
+      }).length;
+      document.getElementById('kpi-today').textContent = todayCount;
+    }
+
+    function renderTable(movies) {
+      const tbody = document.getElementById('movies-tbody');
+      if (movies.length === 0) {
+        tbody.innerHTML = '<tr class="empty-row"><td colspan="9">No movies yet. Add your first movie above! 🎬</td></tr>';
+        return;
+      }
+      tbody.innerHTML = movies.map(m => {
+        const date = m.createdAt ? new Date(m.createdAt.seconds*1000).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : '—';
+        const thumb = m.posterUrl
+          ? `<img src="${escHtml(m.posterUrl)}" style="width:40px;height:40px;object-fit:cover;border-radius:6px;border:1px solid var(--border)" onerror="this.style.display='none'">`
+          : `<div style="width:40px;height:40px;background:var(--bg2);border-radius:6px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:1.1rem">🎬</div>`;
+        return `<tr>
+          <td>${thumb}</td>
+          <td class="title-cell" title="${escHtml(m.title)}">${escHtml(m.title)}</td>
+          <td>${m.genre ? `<span class="genre-pill">${escHtml(m.genre)}</span>` : '<span style="color:var(--muted)">—</span>'}</td>
+          <td style="color:var(--muted)">${m.year || '—'}</td>
+          <td>${m.quality ? `<span class="quality-pill">${escHtml(m.quality)}</span>` : '<span style="color:var(--muted)">—</span>'}</td>
+          <td style="color:var(--muted);font-size:0.78rem">${m.size || '—'}</td>
+          <td class="link-cell"><a href="${escHtml(m.downloadUrl)}" target="_blank" title="${escHtml(m.downloadUrl)}">🔗 Link</a></td>
+          <td class="date-cell">${date}</td>
+          <td>
+            <div class="action-btns">
+              <button class="btn-edit" onclick="startEdit('${m.id}')">✏️ Edit</button>
+              <button class="btn-delete" onclick="confirmDelete('${m.id}','${escHtml(m.title)}')">🗑 Delete</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    // ── SUBMIT (ADD or UPDATE) ────────────────────────────────
+    window.submitMovie = async function() {
+      const title = document.getElementById('f-title').value.trim();
+      const downloadUrl = document.getElementById('f-download').value.trim();
+      if (!title) { showError('Movie title is required.'); return; }
+      if (!downloadUrl) { showError('Download link is required.'); return; }
+
+      const btn = document.getElementById('submit-btn');
+      btn.disabled = true;
+      btn.textContent = editingId ? 'Saving…' : 'Publishing…';
+
+      const data = {
+        title,
+        genre: document.getElementById('f-genre').value.trim(),
+        year: document.getElementById('f-year').value.trim(),
+        rating: document.getElementById('f-rating').value.trim(),
+        quality: document.getElementById('f-quality').value,
+        size: document.getElementById('f-size').value.trim(),
+        downloadUrl,
+        posterUrl: document.getElementById('f-poster').value.trim(),
+        description: document.getElementById('f-desc').value.trim(),
+      };
+
+      try {
+        if (editingId) {
+          await updateDoc(doc(db, 'movies', editingId), { ...data, updatedAt: serverTimestamp() });
+          showToast('✅ Movie updated successfully!');
+        } else {
+          await addDoc(collection(db, 'movies'), { ...data, createdAt: serverTimestamp() });
+          showToast('🎬 Movie published to site!');
+        }
+        clearForm();
+      } catch(e) {
+        showError('Error: ' + e.message);
+      }
+
+      btn.disabled = false;
+      btn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg> ${editingId ? 'Save Changes' : 'Publish Movie'}`;
+    };
+
+    // ── EDIT ─────────────────────────────────────────────────
+    window.startEdit = function(id) {
+      const m = allMovies.find(x => x.id === id);
+      if (!m) return;
+      editingId = id;
+      document.getElementById('f-title').value = m.title || '';
+      document.getElementById('f-genre').value = m.genre || '';
+      document.getElementById('f-year').value = m.year || '';
+      document.getElementById('f-rating').value = m.rating || '';
+      document.getElementById('f-quality').value = m.quality || '';
+      document.getElementById('f-size').value = m.size || '';
+      document.getElementById('f-download').value = m.downloadUrl || '';
+      document.getElementById('f-poster').value = m.posterUrl || '';
+      document.getElementById('f-desc').value = m.description || '';
+      previewPoster(m.posterUrl || '');
+      document.getElementById('form-panel-title').textContent = '✏️ Edit Movie';
+      document.getElementById('submit-btn').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v14a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Save Changes`;
+      document.querySelector('.panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    // ── DELETE ───────────────────────────────────────────────
+    let deleteCallback = null;
+    window.confirmDelete = function(id, title) {
+      document.getElementById('del-modal-msg').textContent = `Delete "${title}" from the site? This cannot be undone.`;
+      deleteCallback = async () => {
+        await deleteDoc(doc(db, 'movies', id));
+        showToast('🗑 Movie deleted.');
+      };
+      document.getElementById('del-modal').classList.remove('hidden');
+    };
+    document.getElementById('del-confirm-btn').onclick = async function() {
+      if (deleteCallback) {
+        this.disabled = true;
+        try { await deleteCallback(); } catch(e) { showToast('Error: ' + e.message, true); }
+        this.disabled = false;
+        deleteCallback = null;
+      }
+      closeDelModal();
+    };
+    window.closeDelModal = function() { document.getElementById('del-modal').classList.add('hidden'); };
+
+    // ── CLEAR FORM ───────────────────────────────────────────
+    window.clearForm = function() {
+      editingId = null;
+      ['f-title','f-genre','f-year','f-rating','f-size','f-download','f-poster','f-desc'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('f-poster-file').value = '';
+      document.getElementById('upload-progress-wrap').style.display = 'none';
+      document.getElementById('f-quality').value = '';
+      document.getElementById('poster-preview').style.display = 'none';
+      document.getElementById('form-panel-title').textContent = '➕ Add New Movie';
+      document.getElementById('submit-btn').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg> Publish Movie`;
+      document.getElementById('form-error').style.display = 'none';
+    };
+
+    // ── TABLE SEARCH ─────────────────────────────────────────
+    window.filterTable = function(q) {
+      const filtered = q ? allMovies.filter(m =>
+        (m.title||'').toLowerCase().includes(q.toLowerCase()) ||
+        (m.genre||'').toLowerCase().includes(q.toLowerCase())
+      ) : allMovies;
+      renderTable(filtered);
+    };
+
+    // ── POSTER PREVIEW ───────────────────────────────────────
+    window.previewPoster = function(url) {
+      const img = document.getElementById('poster-preview');
+      if (url) { img.src = url; img.style.display = 'block'; }
+      else { img.style.display = 'none'; }
+    };
+
+    window.handlePosterFile = async function(input) {
+      const file = input.files[0];
+      if (!file) return;
+      // Show local preview immediately
+      const reader = new FileReader();
+      reader.onload = e => previewPoster(e.target.result);
+      reader.readAsDataURL(file);
+      // Upload to Firebase Storage
+      const storageRef = ref(storage, 'posters/' + Date.now() + '_' + file.name);
+      const task = uploadBytesResumable(storageRef, file);
+      document.getElementById('upload-progress-wrap').style.display = 'block';
+      task.on('state_changed',
+        snap => {
+          const pct = Math.round((snap.bytesTransferred / snap.totalBytes) * 100);
+          document.getElementById('upload-progress-bar').style.width = pct + '%';
+          document.getElementById('upload-progress-label').textContent = 'Uploading ' + pct + '%...';
+        },
+        err => { showToast('Upload error: ' + err.message, true); document.getElementById('upload-progress-wrap').style.display = 'none'; },
+        async () => {
+          const url = await getDownloadURL(task.snapshot.ref);
+          document.getElementById('f-poster').value = url;
+          previewPoster(url);
+          document.getElementById('upload-progress-wrap').style.display = 'none';
+          showToast('Image uploaded!');
+        }
+      );
+    };
+
+    // ── TOAST ────────────────────────────────────────────────
+    function showToast(msg, isError = false) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = isError ? 'show error' : 'show';
+      clearTimeout(t._t);
+      t._t = setTimeout(() => t.className = '', 3500);
+    }
+
+    function showError(msg) {
+      const e = document.getElementById('form-error');
+      e.textContent = '⚠️ ' + msg;
+      e.style.display = 'block';
+    }
+
+    function escHtml(str) {
+      return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+  </script>
+
+</body>
+</html>

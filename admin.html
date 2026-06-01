@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Dashboard — Mlay560</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+    :root {
+      --bg:#050a14; --bg2:#0a1628; --blue:#0d6efd; --cyan:#00d4ff;
+      --glow:0 0 20px rgba(0,212,255,0.4); --text:#e0eaff;
+      --muted:#7a90b5; --card:#0d1f3c; --border:rgba(0,212,255,0.15);
+      --red:#ff4444; --green:#00e676; --orange:#ff9800; --purple:#a855f7;
+    }
+    html { scroll-behavior:smooth; }
+    body { font-family:'Exo 2',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden; }
+    body::before { content:''; position:fixed; inset:0; background-image:linear-gradient(rgba(0,212,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,0.03) 1px,transparent 1px); background-size:40px 40px; pointer-events:none; z-index:0; }
+
+    /* GATE */
+    #gate { position:fixed; inset:0; z-index:300; display:flex; flex-direction:column; align-items:center; justify-content:center; background:var(--bg); gap:1rem; text-align:center; padding:2rem; }
+    #gate.hidden { display:none; }
+    .gate-title { font-family:'Orbitron',sans-serif; font-size:1.3rem; font-weight:900; color:var(--cyan); }
+    .gate-msg { color:var(--muted); font-size:0.9rem; max-width:360px; line-height:1.6; }
+    .gate-btn { margin-top:0.5rem; display:inline-flex; align-items:center; gap:0.5rem; padding:0.75rem 2rem; background:linear-gradient(135deg,var(--blue),var(--cyan)); color:var(--bg); font-family:'Exo 2',sans-serif; font-weight:700; font-size:0.85rem; letter-spacing:1px; text-transform:uppercase; text-decoration:none; border-radius:8px; }
+    .spinner { width:44px; height:44px; border:3px solid rgba(0,212,255,0.12); border-top-color:var(--cyan); border-radius:50%; animation:spin 0.8s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+
+    /* NAV */
+    nav { position:sticky; top:0; z-index:100; display:flex; justify-content:space-between; align-items:center; padding:1rem 2rem; background:rgba(5,10,20,0.97); backdrop-filter:blur(12px); border-bottom:1px solid var(--border); }
+    .logo { font-family:'Orbitron',sans-serif; font-weight:900; font-size:1.1rem; color:var(--cyan); text-shadow:var(--glow); letter-spacing:2px; text-decoration:none; }
+    .logo span { color:var(--blue); }
+    .admin-badge { background:linear-gradient(135deg,rgba(255,68,68,0.15),rgba(255,68,68,0.05)); border:1px solid rgba(255,68,68,0.4); color:#ff7a7a; font-size:0.7rem; font-weight:700; letter-spacing:2px; text-transform:uppercase; padding:0.3rem 0.75rem; border-radius:999px; }
+    .nav-right { display:flex; align-items:center; gap:1rem; }
+    .nav-user { color:var(--muted); font-size:0.85rem; font-weight:600; }
+    .signout-btn { background:transparent; border:1px solid rgba(255,68,68,0.35); color:#ff7a7a; font-family:'Exo 2',sans-serif; font-size:0.78rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; padding:0.4rem 1rem; border-radius:6px; cursor:pointer; transition:all 0.2s; }
+    .signout-btn:hover { background:rgba(255,68,68,0.1); border-color:#ff4444; }
+
+    main { position:relative; z-index:1; padding:2rem; max-width:1280px; margin:0 auto; }
+
+    .page-header { margin-bottom:2rem; }
+    .page-header h1 { font-family:'Orbitron',sans-serif; font-size:1.6rem; font-weight:900; color:var(--text); letter-spacing:2px; margin-bottom:0.35rem; }
+    .page-header p { color:var(--muted); font-size:0.85rem; }
+    .breadcrumb { display:flex; align-items:center; gap:0.5rem; color:var(--muted); font-size:0.75rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; margin-bottom:0.75rem; }
+    .breadcrumb a { color:var(--cyan); text-decoration:none; }
+    .breadcrumb span { opacity:0.4; }
+
+    .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:1rem; margin-bottom:2rem; }
+    .kpi-card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:1.5rem 1.5rem 1.25rem; position:relative; overflow:hidden; transition:transform 0.2s,box-shadow 0.2s; }
+    .kpi-card:hover { transform:translateY(-2px); box-shadow:0 8px 32px rgba(0,212,255,0.08); }
+    .kpi-card::before { content:''; position:absolute; top:0;left:0;right:0; height:3px; }
+    .kpi-card.cyan::before { background:linear-gradient(90deg,var(--blue),var(--cyan)); }
+    .kpi-card.green::before { background:linear-gradient(90deg,#00b248,var(--green)); }
+    .kpi-card.orange::before { background:linear-gradient(90deg,#e65100,var(--orange)); }
+    .kpi-card.red::before { background:linear-gradient(90deg,#b71c1c,var(--red)); }
+    .kpi-card.purple::before { background:linear-gradient(90deg,#6a0dad,var(--purple)); }
+    .kpi-label { font-size:0.68rem; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-bottom:0.6rem; }
+    .kpi-value { font-family:'Orbitron',sans-serif; font-size:2.2rem; font-weight:900; line-height:1; margin-bottom:0.5rem; }
+    .kpi-card.cyan .kpi-value { color:var(--cyan); text-shadow:var(--glow); }
+    .kpi-card.green .kpi-value { color:var(--green); text-shadow:0 0 20px rgba(0,230,118,0.4); }
+    .kpi-card.orange .kpi-value { color:var(--orange); text-shadow:0 0 20px rgba(255,152,0,0.4); }
+    .kpi-card.red .kpi-value { color:var(--red); text-shadow:0 0 20px rgba(255,68,68,0.4); }
+    .kpi-card.purple .kpi-value { color:var(--purple); text-shadow:0 0 20px rgba(168,85,247,0.4); }
+    .kpi-delta { font-size:0.72rem; font-weight:700; display:inline-flex; align-items:center; gap:0.25rem; padding:0.15rem 0.5rem; border-radius:999px; }
+    .kpi-delta.up { color:#00e676; background:rgba(0,230,118,0.1); }
+    .kpi-delta.neutral { color:var(--muted); background:rgba(122,144,181,0.1); }
+    .kpi-icon { position:absolute; right:1.25rem; top:1.25rem; font-size:1.75rem; opacity:0.18; }
+
+    .dashboard-grid { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; margin-bottom:1.5rem; }
+    @media(max-width:900px) { .dashboard-grid { grid-template-columns:1fr; } }
+
+    .panel { background:var(--card); border:1px solid var(--border); border-radius:16px; overflow:hidden; }
+    .panel-header { display:flex; justify-content:space-between; align-items:center; padding:1.25rem 1.5rem; border-bottom:1px solid var(--border); flex-wrap:wrap; gap:0.5rem; }
+    .panel-title { font-family:'Orbitron',sans-serif; font-size:0.85rem; font-weight:700; color:var(--text); letter-spacing:1px; }
+    .panel-body { padding:1.5rem; }
+    .panel-badge { font-size:0.65rem; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; padding:0.2rem 0.6rem; border-radius:999px; }
+    .badge-live { background:rgba(0,230,118,0.1); border:1px solid rgba(0,230,118,0.3); color:var(--green); }
+    .badge-live::before { content:'● '; animation:blink 1.5s infinite; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+    .badge-real { background:rgba(0,212,255,0.08); border:1px solid rgba(0,212,255,0.2); color:var(--cyan); }
+
+    .chart-wrap { position:relative; height:220px; }
+
+    .tbl-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:0.83rem; }
+    thead { background:rgba(0,212,255,0.04); border-bottom:1px solid var(--border); }
+    th { padding:0.8rem 1rem; text-align:left; font-size:0.65rem; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--muted); white-space:nowrap; }
+    td { padding:0.8rem 1rem; border-bottom:1px solid rgba(0,212,255,0.04); vertical-align:middle; }
+    tr:last-child td { border-bottom:none; }
+    tr:hover td { background:rgba(0,212,255,0.025); }
+
+    .avatar { width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--cyan));color:var(--bg);font-weight:900;font-size:0.8rem;display:inline-flex;align-items:center;justify-content:center;font-family:'Orbitron',sans-serif;flex-shrink:0; }
+    .user-cell { display:flex;align-items:center;gap:0.65rem; }
+    .u-name { font-weight:700; color:var(--text); }
+    .u-sub { font-size:0.72rem; color:var(--muted); }
+
+    .badge-tag { display:inline-block; padding:0.18rem 0.55rem; border-radius:999px; font-size:0.65rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; white-space:nowrap; }
+    .tag-admin { background:rgba(255,68,68,0.12); border:1px solid rgba(255,68,68,0.3); color:#ff7a7a; }
+    .tag-customer { background:rgba(0,212,255,0.08); border:1px solid rgba(0,212,255,0.2); color:var(--cyan); }
+    .tag-new { background:rgba(0,230,118,0.1); border:1px solid rgba(0,230,118,0.25); color:var(--green); }
+    .tag-done { background:rgba(0,230,118,0.08); border:1px solid rgba(0,230,118,0.2); color:var(--green); }
+    .tag-repair { background:rgba(255,152,0,0.1); border:1px solid rgba(255,152,0,0.25); color:var(--orange); }
+    .tag-pending { background:rgba(255,152,0,0.08); border:1px solid rgba(255,152,0,0.2); color:var(--orange); }
+    .tag-cancelled { background:rgba(255,68,68,0.08); border:1px solid rgba(255,68,68,0.2); color:var(--red); }
+
+    .date-cell { color:var(--muted); font-size:0.78rem; white-space:nowrap; }
+    .progress-bar { height:6px; background:rgba(0,212,255,0.08); border-radius:999px; overflow:hidden; margin-top:0.4rem; }
+    .progress-fill { height:100%; border-radius:999px; }
+
+    .activity-list { list-style:none; }
+    .activity-item { display:flex; gap:0.85rem; padding:0.85rem 0; border-bottom:1px solid rgba(0,212,255,0.05); }
+    .activity-item:last-child { border-bottom:none; }
+    .activity-dot { width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.9rem;flex-shrink:0; }
+    .dot-green { background:rgba(0,230,118,0.12); }
+    .dot-cyan { background:rgba(0,212,255,0.1); }
+    .dot-orange { background:rgba(255,152,0,0.1); }
+    .activity-text { flex:1; }
+    .activity-main { font-size:0.83rem; color:var(--text); font-weight:600; line-height:1.4; }
+    .activity-main strong { color:var(--cyan); }
+    .activity-time { font-size:0.72rem; color:var(--muted); margin-top:0.2rem; }
+
+    .service-item { margin-bottom:1.1rem; }
+    .service-item:last-child { margin-bottom:0; }
+    .service-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:0.35rem; }
+    .service-name { font-size:0.82rem; font-weight:600; color:var(--text); }
+    .service-count { font-size:0.78rem; color:var(--muted); font-weight:700; }
+
+    .search-box { background:rgba(5,10,20,0.6); border:1px solid var(--border); border-radius:8px; padding:0.5rem 0.85rem; color:var(--text); font-family:'Exo 2',sans-serif; font-size:0.82rem; outline:none; min-width:200px; transition:border-color 0.2s; }
+    .search-box:focus { border-color:var(--cyan); }
+    .search-box::placeholder { color:var(--muted); }
+    .icon-btn { display:inline-flex;align-items:center;gap:0.4rem;background:transparent;border:1px solid var(--border);color:var(--muted);font-family:'Exo 2',sans-serif;font-size:0.72rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:0.4rem 0.85rem;border-radius:6px;cursor:pointer;transition:all 0.2s; }
+    .icon-btn:hover { border-color:var(--cyan);color:var(--cyan); }
+
+    .section-divider { display:flex; align-items:center; gap:1rem; margin:0 0 1.5rem; }
+    .section-divider h2 { font-family:'Orbitron',sans-serif; font-size:0.85rem; font-weight:700; color:var(--muted); letter-spacing:2px; text-transform:uppercase; white-space:nowrap; }
+    .section-divider::after { content:''; flex:1; height:1px; background:var(--border); }
+
+    .empty-state { padding:2.5rem; text-align:center; color:var(--muted); }
+    .empty-icon { font-size:2rem; margin-bottom:0.5rem; opacity:0.4; }
+
+    #toast { position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(20px);background:var(--card);border:1px solid var(--cyan);border-radius:10px;padding:0.85rem 1.75rem;color:var(--text);font-size:0.88rem;font-weight:600;z-index:9999;box-shadow:0 0 30px rgba(0,212,255,0.2);opacity:0;transition:opacity 0.3s,transform 0.3s;pointer-events:none;white-space:nowrap; }
+    #toast.show { opacity:1;transform:translateX(-50%) translateY(0); }
+
+
+    .action-btn { display:inline-flex;align-items:center;gap:0.3rem;background:transparent;border:1px solid var(--border);color:var(--muted);font-family:"Exo 2",sans-serif;font-size:0.68rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:0.25rem 0.55rem;border-radius:5px;cursor:pointer;transition:all 0.2s;white-space:nowrap; }
+    .action-btn:hover { border-color:var(--cyan);color:var(--cyan); }
+    .action-btn.danger:hover { border-color:var(--red);color:var(--red); }
+    .action-btn.promote:hover { border-color:#a855f7;color:#a855f7; }
+    .actions-cell { display:flex;gap:0.35rem;flex-wrap:wrap; }
+    .filter-bar { display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center; }
+    .filter-btn { background:transparent;border:1px solid var(--border);color:var(--muted);font-family:"Exo 2",sans-serif;font-size:0.7rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:0.3rem 0.75rem;border-radius:5px;cursor:pointer;transition:all 0.2s; }
+    .filter-btn.active,.filter-btn:hover { border-color:var(--cyan);color:var(--cyan);background:rgba(0,212,255,0.06); }
+    .export-btn { display:inline-flex;align-items:center;gap:0.4rem;background:rgba(0,230,118,0.07);border:1px solid rgba(0,230,118,0.25);color:#00e676;font-family:"Exo 2",sans-serif;font-size:0.72rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:0.4rem 0.85rem;border-radius:6px;cursor:pointer;transition:all 0.2s; }
+    .export-btn:hover { background:rgba(0,230,118,0.14);border-color:#00e676; }
+
+    /* Confirm modal */
+    #confirm-modal { position:fixed;inset:0;z-index:500;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;padding:1rem;backdrop-filter:blur(4px); }
+    #confirm-modal.hidden { display:none; }
+    .confirm-box { background:#0d1f3c;border:1px solid rgba(255,68,68,0.3);border-radius:16px;padding:2rem;max-width:380px;width:100%;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,0.6); }
+    .confirm-icon { font-size:2.5rem;margin-bottom:0.75rem; }
+    .confirm-title { font-family:"Orbitron",sans-serif;font-size:1rem;color:var(--text);margin-bottom:0.5rem; }
+    .confirm-msg { color:var(--muted);font-size:0.85rem;line-height:1.6;margin-bottom:1.5rem; }
+    .confirm-actions { display:flex;gap:0.75rem;justify-content:center; }
+    .confirm-cancel { flex:1;padding:0.7rem;background:transparent;border:1px solid var(--border);color:var(--muted);font-family:"Exo 2",sans-serif;font-weight:700;font-size:0.82rem;border-radius:8px;cursor:pointer;transition:all 0.2s; }
+    .confirm-cancel:hover { border-color:var(--cyan);color:var(--cyan); }
+    .confirm-ok { flex:1;padding:0.7rem;background:linear-gradient(135deg,#b71c1c,var(--red));color:#fff;font-family:"Exo 2",sans-serif;font-weight:700;font-size:0.82rem;border:none;border-radius:8px;cursor:pointer;transition:all 0.2s;box-shadow:0 0 20px rgba(255,68,68,0.25); }
+    .confirm-ok:hover { filter:brightness(1.1); }
+
+    .movies-admin-btn { display:inline-flex; align-items:center; gap:0.4rem; padding:0.4rem 1rem; background:rgba(168,85,247,0.1); border:1px solid rgba(168,85,247,0.35); color:#c084fc; font-family:'Exo 2',sans-serif; font-size:0.78rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; text-decoration:none; border-radius:6px; transition:all 0.2s; }
+    .movies-admin-btn:hover { background:rgba(168,85,247,0.2); border-color:#a855f7; color:#e879f9; box-shadow:0 0 16px rgba(168,85,247,0.25); }
+    @media(max-width:600px) { nav{padding:0.75rem 1rem;} main{padding:1rem;} .kpi-grid{grid-template-columns:repeat(2,1fr);} .movies-admin-btn{font-size:0.68rem;padding:0.3rem 0.65rem;} }
+  </style>
+</head>
+<body>
+
+<div id="gate">
+  <div class="spinner"></div>
+  <div class="gate-title">Verifying Access…</div>
+  <div class="gate-msg" id="gate-msg">Checking credentials.</div>
+</div>
+
+<nav id="main-nav" style="display:none">
+  <a href="index.html" class="logo">MLAY<span>560</span></a>
+  <span class="admin-badge">🛡 Admin Panel</span>
+  <div class="nav-right">
+    <a href="movies-admin.html" class="movies-admin-btn" id="movies-admin-link">🎬 Movies Admin</a>
+    <span class="nav-user" id="nav-user-name">👋 Admin</span>
+    <button class="signout-btn" id="signout-btn">Sign Out</button>
+  </div>
+</nav>
+
+<main id="dashboard" style="display:none">
+  <div class="page-header">
+    <div class="breadcrumb"><a href="index.html">Home</a><span>/</span>Admin<span>/</span>Dashboard</div>
+    <h1>Analytics Dashboard</h1>
+    <p>Last updated: <span id="last-updated">Loading…</span> &nbsp;·&nbsp; Mlay560 Repair Shop, Arusha, Tanzania</p>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi-card cyan">
+      <div class="kpi-label">Total Users</div>
+      <div class="kpi-value" id="kpi-users">—</div>
+      <span class="kpi-delta neutral">Registered</span>
+      <div class="kpi-icon">👥</div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-label">New Today</div>
+      <div class="kpi-value" id="kpi-today">—</div>
+      <span class="kpi-delta up">Today</span>
+      <div class="kpi-icon">⚡</div>
+    </div>
+    <div class="kpi-card orange">
+      <div class="kpi-label">Contact Requests</div>
+      <div class="kpi-value" id="kpi-contacts">—</div>
+      <span class="kpi-delta neutral">Total</span>
+      <div class="kpi-icon">✉</div>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-label">New Requests</div>
+      <div class="kpi-value" id="kpi-new-contacts">—</div>
+      <span class="kpi-delta up">Unread</span>
+      <div class="kpi-icon">🔔</div>
+    </div>
+    <div class="kpi-card purple">
+      <div class="kpi-label">Admins</div>
+      <div class="kpi-value" id="kpi-admins">—</div>
+      <span class="kpi-delta neutral">Roles</span>
+      <div class="kpi-icon">🛡</div>
+    </div>
+  </div>
+
+  <!-- Quick Links -->
+  <div class="section-divider" style="margin-bottom:1rem;"><h2>Quick Access</h2></div>
+  <div style="margin-bottom:2rem;">
+    <a href="movies-admin.html" style="display:inline-flex;align-items:center;gap:0.75rem;background:linear-gradient(135deg,rgba(168,85,247,0.12),rgba(168,85,247,0.04));border:1px solid rgba(168,85,247,0.3);border-radius:14px;padding:1.25rem 2rem;text-decoration:none;transition:all 0.25s;color:inherit;">
+      <span style="font-size:2rem;">🎬</span>
+      <div>
+        <div style="font-family:'Orbitron',sans-serif;font-size:0.85rem;font-weight:700;color:#c084fc;letter-spacing:1px;margin-bottom:0.2rem;">Movies Admin</div>
+        <div style="font-size:0.78rem;color:var(--muted);">Add, edit &amp; delete movies on the site</div>
+      </div>
+      <span style="margin-left:auto;color:rgba(168,85,247,0.5);font-size:1.2rem;">→</span>
+    </a>
+  </div>
+
+  <!-- Charts -->
+  <div class="section-divider"><h2>Real Data Charts</h2></div>
+  <div class="dashboard-grid">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Users Joined — By Month</div>
+        <span class="panel-badge badge-real">Real Data</span>
+      </div>
+      <div class="panel-body">
+        <div class="chart-wrap"><canvas id="chart-users-monthly"></canvas></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Most Requested Services</div>
+        <span class="panel-badge badge-real">Real Data</span>
+      </div>
+      <div class="panel-body">
+        <div class="chart-wrap"><canvas id="chart-services"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dashboard-grid">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Contact Status Breakdown</div>
+        <span class="panel-badge badge-real">Real Data</span>
+      </div>
+      <div class="panel-body">
+        <div class="chart-wrap"><canvas id="chart-status"></canvas></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Top Requested Services</div>
+        <span class="panel-badge badge-real">Real Data</span>
+      </div>
+      <div class="panel-body" id="services-breakdown">
+        <div class="empty-state"><div class="empty-icon">⏳</div>Loading…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Activity Feed -->
+  <div class="section-divider"><h2>Recent Activity</h2></div>
+  <div class="panel" style="margin-bottom:1.5rem;">
+    <div class="panel-header">
+      <div class="panel-title">Latest Contact Submissions</div>
+      <span class="panel-badge badge-live">Live</span>
+    </div>
+    <div class="panel-body" style="padding:0.5rem 1.5rem;">
+      <ul class="activity-list" id="activity-feed">
+        <li class="activity-item"><div class="activity-dot dot-cyan">⏳</div><div class="activity-text"><div class="activity-main">Loading…</div></div></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Contacts Table -->
+  <div class="section-divider"><h2>Contact Form Submissions</h2></div>
+  <div class="panel" style="margin-bottom:1.5rem;">
+    <div class="panel-header" style="flex-wrap:wrap;gap:0.75rem;">
+      <div class="panel-title">All Inquiries</div>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+        <div class="filter-bar" id="status-filters">
+          <button class="filter-btn active" onclick="filterContacts('all',this)">All</button>
+          <button class="filter-btn" onclick="filterContacts('new',this)">🆕 New</button>
+          <button class="filter-btn" onclick="filterContacts('repair',this)">🔧 Repair</button>
+          <button class="filter-btn" onclick="filterContacts('pending',this)">⏳ Pending</button>
+          <button class="filter-btn" onclick="filterContacts('done',this)">✅ Done</button>
+          <button class="filter-btn" onclick="filterContacts('cancelled',this)">❌ Cancelled</button>
+        </div>
+        <button class="export-btn" onclick="exportContactsCSV()">⬇ Export CSV</button>
+        <button class="icon-btn" onclick="loadAllData()">↻ Refresh</button>
+      </div>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Name</th><th>Service</th><th>Contact</th><th>Message</th><th>Date</th><th>Status</th></tr></thead>
+        <tbody id="contacts-tbody"><tr><td colspan="6" class="empty-state"><div class="empty-icon">⏳</div>Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Users Table -->
+  <div class="section-divider"><h2>Registered Users</h2></div>
+  <div class="panel" style="margin-bottom:2rem;">
+    <div class="panel-header">
+      <div class="panel-title">User Directory</div>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+        <input class="search-box" id="search" type="text" placeholder="Search name or email…" oninput="filterUsers()"/>
+        <span class="panel-badge badge-real">Real Data</span>
+      </div>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>User</th><th>Role</th><th>Joined</th><th>Last Login</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="users-tbody"><tr><td colspan="5" class="empty-state"><div class="empty-icon">⏳</div>Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+<!-- Confirm Modal -->
+<div id="confirm-modal" class="hidden">
+  <div class="confirm-box">
+    <div class="confirm-icon" id="confirm-icon">⚠️</div>
+    <div class="confirm-title" id="confirm-title">Are you sure?</div>
+    <div class="confirm-msg" id="confirm-msg">This action cannot be undone.</div>
+    <div class="confirm-actions">
+      <button class="confirm-cancel" onclick="closeConfirm()">Cancel</button>
+      <button class="confirm-ok" id="confirm-ok">Delete</button>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<div id="toast"></div>
+
+<script type="module">
+  import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getFirestore, collection, getDocs, doc, updateDoc, orderBy, query, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  // ── AUTH GATE ──────────────────────────────────────────────
+  if (sessionStorage.getItem('adm_auth') !== 'granted') {
+    document.querySelector('#gate .spinner').style.display = 'none';
+    document.querySelector('.gate-title').textContent = '🚫 Access Denied';
+    document.querySelector('.gate-title').style.color = '#ff4444';
+    document.getElementById('gate-msg').textContent = 'You must authenticate via Admin Login.';
+    const btn = document.createElement('a');
+    btn.href = 'admin-login.html'; btn.className = 'gate-btn';
+    btn.style.background = 'linear-gradient(135deg,#ff4e00,#ff9c00)';
+    btn.textContent = '🔐 Go to Admin Login';
+    document.getElementById('gate').appendChild(btn);
+    throw new Error('Not authenticated');
+  }
+
+  document.getElementById('signout-btn').onclick = () => {
+    sessionStorage.removeItem('adm_auth');
+    window.location.href = 'index.html';
+  };
+
+  // ── FIREBASE INIT ──────────────────────────────────────────
+  const cfg = {
+    apiKey:"AIzaSyArfqJ_HAJ1a6hKUlKwAwQvZ7cNmWvtqss",
+    authDomain:"mlay560-b1533.firebaseapp.com",
+    projectId:"mlay560-b1533",
+    storageBucket:"mlay560-b1533.firebasestorage.app",
+    messagingSenderId:"226518638846",
+    appId:"1:226518638846:web:fa3fcdebd1d8b0e22485af"
+  };
+  const app = getApps().length ? getApps()[0] : initializeApp(cfg);
+  const db  = getFirestore(app);
+  const auth = getAuth(app);
+
+
+
+  // ── HELPERS ────────────────────────────────────────────────
+  function fmtDate(seconds) {
+    return new Date(seconds*1000).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  }
+  function timeAgo(seconds) {
+    const diff = Math.floor(Date.now()/1000 - seconds);
+    if (diff < 60) return diff + 's ago';
+    if (diff < 3600) return Math.floor(diff/60) + 'm ago';
+    if (diff < 86400) return Math.floor(diff/3600) + 'h ago';
+    return Math.floor(diff/86400) + 'd ago';
+  }
+  function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(t._t); t._t = setTimeout(()=>t.classList.remove('show'),3500);
+  }
+
+  const chartColors = ['#00d4ff','#0d6efd','#a855f7','#00e676','#ff9800','#ff4444','#ff6b9d'];
+  function mkChart(id, type, labels, data, colors) {
+    return new Chart(document.getElementById(id), {
+      type,
+      data: {
+        labels,
+        datasets:[{
+          data,
+          backgroundColor: type==='bar' ? colors.map(c=>c+'33') : colors,
+          borderColor: colors,
+          borderWidth: type==='bar' ? 2 : 2,
+          borderRadius: type==='bar' ? 6 : 0,
+          tension: 0.4,
+          fill: type==='line',
+          pointRadius: type==='line' ? 3 : 0
+        }]
+      },
+      options:{
+        responsive:true, maintainAspectRatio:false,
+        plugins:{
+          legend:{ display: type!=='bar', position:'right', labels:{color:'#7a90b5',font:{size:10},padding:10} },
+          tooltip:{backgroundColor:'#0d1f3c',borderColor:'rgba(0,212,255,0.2)',borderWidth:1,titleColor:'#00d4ff',bodyColor:'#e0eaff'}
+        },
+        scales: type==='bar' || type==='line' ? {
+          x:{grid:{color:'rgba(0,212,255,0.05)'},ticks:{color:'#7a90b5',font:{size:10}}},
+          y:{grid:{color:'rgba(0,212,255,0.05)'},ticks:{color:'#7a90b5',font:{size:10}},beginAtZero:true}
+        } : undefined
+      }
+    });
+  }
+
+  // ── LOAD ALL DATA ──────────────────────────────────────────
+  let allUsers = [], allContacts = [];
+  let charts = {};
+
+  window.loadAllData = async function() {
+    document.getElementById('last-updated').textContent = 'Loading…';
+    try {
+      // Load users + contacts in parallel
+      const [usersSnap, contactsSnap] = await Promise.all([
+        getDocs(collection(db,'users')),
+        getDocs(query(collection(db,'contacts'), orderBy('submittedAt','desc')))
+      ]);
+
+      allUsers = [];
+      usersSnap.forEach(d => allUsers.push({id:d.id,...d.data()}));
+      allUsers.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+
+      allContacts = [];
+      contactsSnap.forEach(d => allContacts.push({id:d.id,...d.data()}));
+
+      // ── KPIs ──
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime()/1000;
+      const newToday = allUsers.filter(u => (u.createdAt?.seconds||0) >= todayStart).length;
+      const newContacts = allContacts.filter(c => (c.status||'new')==='new').length;
+      const admins = allUsers.filter(u => u.role==='admin').length;
+
+      document.getElementById('kpi-users').textContent = allUsers.length;
+      document.getElementById('kpi-today').textContent = newToday;
+      document.getElementById('kpi-contacts').textContent = allContacts.length;
+      document.getElementById('kpi-new-contacts').textContent = newContacts;
+      document.getElementById('kpi-admins').textContent = admins;
+
+      // ── CHART: Users joined by month ──
+      const monthCounts = {};
+      allUsers.forEach(u => {
+        if (!u.createdAt) return;
+        const d = new Date(u.createdAt.seconds*1000);
+        const key = d.toLocaleString('en-GB',{month:'short',year:'2-digit'});
+        monthCounts[key] = (monthCounts[key]||0)+1;
+      });
+      const monthLabels = Object.keys(monthCounts).slice(-8);
+      const monthData = monthLabels.map(k=>monthCounts[k]);
+      if (charts.monthly) charts.monthly.destroy();
+      charts.monthly = mkChart('chart-users-monthly','bar',monthLabels,monthData,['#00d4ff']);
+
+      // ── CHART: Services from contacts ──
+      const serviceCounts = {};
+      allContacts.forEach(c => {
+        if (c.service) serviceCounts[c.service] = (serviceCounts[c.service]||0)+1;
+      });
+      const svcLabels = Object.keys(serviceCounts);
+      const svcData = svcLabels.map(k=>serviceCounts[k]);
+      if (charts.services) charts.services.destroy();
+      if (svcLabels.length) {
+        charts.services = mkChart('chart-services','doughnut',svcLabels,svcData,chartColors);
+      } else {
+        document.getElementById('chart-services').parentElement.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div>No contact data yet</div>';
+      }
+
+      // ── CHART: Contact status breakdown ──
+      const statusCounts = {new:0, repair:0, pending:0, done:0, cancelled:0};
+      allContacts.forEach(c => { const s=c.status||'new'; if(statusCounts[s]!==undefined) statusCounts[s]++; });
+      if (charts.status) charts.status.destroy();
+      charts.status = mkChart('chart-status','doughnut',
+        ['New','In Repair','Pending','Done','Cancelled'],
+        Object.values(statusCounts),
+        ['#00d4ff','#ff9800','#a855f7','#00e676','#ff4444']
+      );
+
+      // ── SERVICE BARS ──
+      const maxSvc = Math.max(...Object.values(serviceCounts),1);
+      const svcColors = ['#00d4ff','#0d6efd','#a855f7','#00e676','#ff9800','#ff4444'];
+      const svcSorted = Object.entries(serviceCounts).sort((a,b)=>b[1]-a[1]);
+      document.getElementById('services-breakdown').innerHTML = svcSorted.length
+        ? svcSorted.map(([name,count],i)=>`
+            <div class="service-item">
+              <div class="service-row">
+                <span class="service-name">${esc(name)}</span>
+                <span class="service-count">${count} request${count!==1?'s':''}</span>
+              </div>
+              <div class="progress-bar"><div class="progress-fill" style="width:${Math.round(count/maxSvc*100)}%;background:${svcColors[i%svcColors.length]};"></div></div>
+            </div>`).join('')
+        : '<div class="empty-state"><div class="empty-icon">📭</div>No contact data yet</div>';
+
+      // ── ACTIVITY FEED (latest 8 contacts) ──
+      const feed = document.getElementById('activity-feed');
+      const recent = allContacts.slice(0,8);
+      feed.innerHTML = recent.length
+        ? recent.map(c=>`
+            <li class="activity-item">
+              <div class="activity-dot dot-cyan">✉</div>
+              <div class="activity-text">
+                <div class="activity-main"><strong>${esc(c.name||'Someone')}</strong> requested ${esc(c.service||'a service')}</div>
+                <div class="activity-time">${c.submittedAt ? timeAgo(c.submittedAt.seconds) : '—'} · ${esc(c.email||c.phone||'')}</div>
+              </div>
+            </li>`).join('')
+        : '<li class="activity-item"><div class="activity-dot dot-cyan">📭</div><div class="activity-text"><div class="activity-main">No submissions yet</div></div></li>';
+
+      // Also add recent user registrations at top
+      const recentUsers = allUsers.slice(0,3);
+      recentUsers.forEach(u => {
+        feed.innerHTML = `<li class="activity-item">
+          <div class="activity-dot dot-green">👤</div>
+          <div class="activity-text">
+            <div class="activity-main"><strong>${esc(u.displayName||u.email||'New user')}</strong> registered</div>
+            <div class="activity-time">${u.createdAt ? timeAgo(u.createdAt.seconds) : '—'}</div>
+          </div>
+        </li>` + feed.innerHTML;
+      });
+
+      // ── CONTACTS TABLE ──
+      renderContactsTable(allContacts);
+
+      // ── USERS TABLE ──
+      renderUsersTable(allUsers);
+
+      document.getElementById('last-updated').textContent = new Date().toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+
+    } catch(err) {
+      showToast('Error loading data: ' + err.message);
+      console.error(err);
+    }
+  };
+
+  // ── CONTACTS TABLE ──────────────────────────────────────────
+  function renderContactsTable(contacts) {
+    const tbody = document.getElementById('contacts-tbody');
+    if (!contacts.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="empty-state"><div class="empty-icon">📭</div>No contact submissions yet.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = contacts.map(c => {
+      const date = c.submittedAt ? fmtDate(c.submittedAt.seconds) : '—';
+      const status = c.status||'new';
+      return `<tr>
+        <td><div class="user-cell"><div class="avatar">${esc((c.name||'?').charAt(0).toUpperCase())}</div><div><div class="u-name">${esc(c.name||'—')}</div><div class="u-sub">${esc(c.email||c.phone||'')}</div></div></div></td>
+        <td>${esc(c.service||'—')}</td>
+        <td style="color:var(--muted);font-size:0.78rem;">${esc(c.phone||'—')}</td>
+        <td style="color:var(--muted);font-size:0.78rem;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc((c.message||'').substring(0,50))}${(c.message||'').length>50?'…':''}</td>
+        <td class="date-cell">${date}</td>
+        <td>
+          <div class="actions-cell">
+            <select onchange="updateStatus('${c.id}',this.value)" style="background:var(--bg2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:0.2rem 0.4rem;font-size:0.72rem;font-family:'Exo 2',sans-serif;cursor:pointer;">
+              <option value="new" ${status==='new'?'selected':''}>🆕 New</option>
+              <option value="repair" ${status==='repair'?'selected':''}>🔧 In Repair</option>
+              <option value="pending" ${status==='pending'?'selected':''}>⏳ Pending</option>
+              <option value="done" ${status==='done'?'selected':''}>✅ Done</option>
+              <option value="cancelled" ${status==='cancelled'?'selected':''}>❌ Cancelled</option>
+            </select>
+            <button class="action-btn danger" onclick="confirmDeleteContact('${c.id}','${esc(c.name||"")}')">🗑</button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  // ── USERS TABLE ─────────────────────────────────────────────
+  function renderUsersTable(users) {
+    const tbody = document.getElementById('users-tbody');
+    if (!users.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="empty-state"><div class="empty-icon">👥</div>No users found.</td></tr>';
+      return;
+    }
+    const nowSec = Date.now()/1000;
+    tbody.innerHTML = users.map(u => {
+      const init = (u.displayName||u.email||'?').charAt(0).toUpperCase();
+      const role = u.role||'customer';
+      const joined = u.createdAt ? fmtDate(u.createdAt.seconds) : '—';
+      const lastLogin = u.lastLoginAt ? fmtDate(u.lastLoginAt.seconds) : '—';
+      const isNew = u.createdAt && (nowSec - u.createdAt.seconds) < 86400;
+      return `<tr>
+        <td><div class="user-cell"><div class="avatar">${esc(init)}</div><div><div class="u-name">${esc(u.displayName||'—')}</div><div class="u-sub">${esc(u.email||'—')}</div></div></div></td>
+        <td><span class="badge-tag tag-${role}">${role}</span></td>
+        <td class="date-cell">${joined}</td>
+        <td class="date-cell">${lastLogin}</td>
+        <td>${isNew?'<span class="badge-tag tag-new">New</span>':'<span class="badge-tag" style="background:rgba(0,212,255,0.05);border:1px solid rgba(0,212,255,0.1);color:var(--muted);">Active</span>'}</td>
+        <td><div class="actions-cell">
+          <button class="action-btn promote" onclick="confirmToggleRole('${u.id}','${role}','${esc(u.displayName||u.email||"")}')">
+            ${role==='admin'?'👤 Demote':'🛡 Promote'}
+          </button>
+          <button class="action-btn danger" onclick="confirmDeleteUser('${u.id}','${esc(u.displayName||u.email||"")}')">🗑</button>
+        </div></td>
+      </tr>`;
+    }).join('');
+  }
+
+  window.filterUsers = function() {
+    const q = document.getElementById('search').value.toLowerCase();
+    renderUsersTable(allUsers.filter(u =>
+      (u.displayName||'').toLowerCase().includes(q) ||
+      (u.email||'').toLowerCase().includes(q)
+    ));
+  };
+
+  // ── UPDATE CONTACT STATUS ────────────────────────────────────
+  window.updateStatus = async function(docId, newStatus) {
+    try {
+      await updateDoc(doc(db,'contacts',docId),{status:newStatus});
+      showToast('✅ Status updated to: ' + newStatus);
+      // refresh charts
+      const c = allContacts.find(x=>x.id===docId);
+      if (c) c.status = newStatus;
+      const statusCounts = {new:0,repair:0,pending:0,done:0,cancelled:0};
+      allContacts.forEach(c=>{ const s=c.status||'new'; if(statusCounts[s]!==undefined) statusCounts[s]++; });
+      if (charts.status) { charts.status.data.datasets[0].data = Object.values(statusCounts); charts.status.update(); }
+      document.getElementById('kpi-new-contacts').textContent = allContacts.filter(c=>(c.status||'new')==='new').length;
+    } catch(e) { showToast('Failed to update: '+e.message); }
+  };
+
+  // ── CONFIRM MODAL ───────────────────────────────────────────
+  let confirmCallback = null;
+  function openConfirm(icon, title, msg, okLabel, cb) {
+    document.getElementById('confirm-icon').textContent = icon;
+    document.getElementById('confirm-title').textContent = title;
+    document.getElementById('confirm-msg').textContent = msg;
+    document.getElementById('confirm-ok').textContent = okLabel;
+    confirmCallback = cb;
+    document.getElementById('confirm-modal').classList.remove('hidden');
+  }
+  window.closeConfirm = function() {
+    document.getElementById('confirm-modal').classList.add('hidden');
+    confirmCallback = null;
+  };
+  document.getElementById('confirm-ok').onclick = async function() {
+    if (confirmCallback) {
+      this.disabled = true;
+      await confirmCallback().catch(e => showToast('Error: ' + e.message));
+      this.disabled = false;
+    }
+    closeConfirm();
+  };
+
+  // ── DELETE CONTACT ──────────────────────────────────────────
+  window.confirmDeleteContact = function(docId, name) {
+    openConfirm('🗑️', 'Delete Contact?', `Remove "${name}" from the contacts list? This cannot be undone.`, 'Delete', async () => {
+      const { deleteDoc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+      await deleteDoc(doc(db,'contacts',docId));
+      allContacts = allContacts.filter(c => c.id !== docId);
+      renderContactsTable(allContacts);
+      document.getElementById('kpi-contacts').textContent = allContacts.length;
+      document.getElementById('kpi-new-contacts').textContent = allContacts.filter(c=>(c.status||'new')==='new').length;
+      showToast('🗑 Contact deleted.');
+    });
+  };
+
+  // ── DELETE USER (Firestore doc only) ────────────────────────
+  window.confirmDeleteUser = function(uid, name) {
+    openConfirm('⚠️', 'Remove User Record?', `Remove "${name}" from the user directory? (Firestore record only — Firebase Auth account remains intact.)`, 'Remove', async () => {
+      const { deleteDoc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+      await deleteDoc(doc(db,'users',uid));
+      allUsers = allUsers.filter(u => u.id !== uid);
+      renderUsersTable(allUsers);
+      document.getElementById('kpi-users').textContent = allUsers.length;
+      document.getElementById('kpi-admins').textContent = allUsers.filter(u=>u.role==='admin').length;
+      showToast('🗑 User record removed.');
+    });
+  };
+
+  // ── PROMOTE / DEMOTE USER ───────────────────────────────────
+  window.confirmToggleRole = function(uid, currentRole, name) {
+    const newRole = currentRole === 'admin' ? 'customer' : 'admin';
+    const icon = newRole === 'admin' ? '🛡️' : '👤';
+    const label = newRole === 'admin' ? 'Promote to Admin' : 'Demote to Customer';
+    openConfirm(icon, label + '?', `Change "${name}" role from ${currentRole} → ${newRole}?`, label, async () => {
+      await updateDoc(doc(db,'users',uid), { role: newRole });
+      const u = allUsers.find(u => u.id === uid);
+      if (u) u.role = newRole;
+      renderUsersTable(allUsers);
+      document.getElementById('kpi-admins').textContent = allUsers.filter(u=>u.role==='admin').length;
+      showToast('✅ Role updated to: ' + newRole);
+    });
+  };
+
+  // ── FILTER CONTACTS BY STATUS ────────────────────────────────
+  let currentStatusFilter = 'all';
+  window.filterContacts = function(status, btn) {
+    currentStatusFilter = status;
+    document.querySelectorAll('#status-filters .filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const filtered = status === 'all' ? allContacts : allContacts.filter(c => (c.status||'new') === status);
+    renderContactsTable(filtered);
+  };
+
+  // ── EXPORT CONTACTS CSV ─────────────────────────────────────
+  window.exportContactsCSV = function() {
+    const rows = [['Name','Email','Phone','Service','Message','Status','Date']];
+    allContacts.forEach(c => {
+      rows.push([
+        c.name||'', c.email||'', c.phone||'', c.service||'',
+        (c.message||'').replace(/,/g,'；').replace(/\n/g,' '),
+        c.status||'new',
+        c.submittedAt ? new Date(c.submittedAt.seconds*1000).toISOString().slice(0,16).replace('T',' ') : ''
+      ]);
+    });
+    const csv = rows.map(r => r.map(v => '"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
+    const blob = new Blob([csv], {type:'text/csv'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'mlay560-contacts-' + new Date().toISOString().slice(0,10) + '.csv';
+    a.click();
+    showToast('⬇ CSV downloaded!');
+  };
+
+  // ── BOOT ────────────────────────────────────────────────────
+  setTimeout(async () => {
+    document.getElementById('gate').classList.add('hidden');
+    document.getElementById('main-nav').style.display = 'flex';
+    document.getElementById('dashboard').style.display = 'block';
+    // Show admin username from sessionStorage if stored, fallback to 'limon'
+    const adminName = sessionStorage.getItem('adm_user') || 'limon';
+    document.getElementById('nav-user-name').textContent = '👋 ' + adminName;
+    await loadAllData();
+  }, 500);
+</script>
+</body>
+</html>

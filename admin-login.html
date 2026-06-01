@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Access — Mlay560</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #050a14; --bg2: #0a1628; --blue: #0d6efd; --cyan: #00d4ff;
+      --glow: 0 0 20px rgba(0,212,255,0.4); --text: #e0eaff;
+      --muted: #7a90b5; --card: #0d1f3c; --border: rgba(0,212,255,0.15);
+      --red: #ff4444; --red-glow: 0 0 20px rgba(255,68,68,0.4);
+    }
+    html, body { height: 100%; }
+    body {
+      font-family: 'Exo 2', sans-serif;
+      background: var(--bg); color: var(--text);
+      display: flex; align-items: center; justify-content: center;
+      min-height: 100vh; overflow: hidden;
+    }
+    body::before {
+      content: ''; position: fixed; inset: 0;
+      background-image: linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+      background-size: 40px 40px; pointer-events: none; z-index: 0;
+    }
+    .glow-orb {
+      position: fixed; width: 600px; height: 600px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,68,68,0.07) 0%, transparent 70%);
+      top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; z-index: 0;
+    }
+
+    .card {
+      position: relative; z-index: 1;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 20px; padding: 3rem 2.5rem;
+      width: 100%; max-width: 440px;
+      box-shadow: 0 40px 80px rgba(0,0,0,0.5), 0 0 40px rgba(0,212,255,0.04);
+      animation: fadeUp 0.6s ease both;
+    }
+    .card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, var(--red), #ff9800);
+      border-radius: 20px 20px 0 0;
+    }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+
+    .back-link {
+      position: absolute; top: 1.25rem; left: 1.25rem;
+      display: inline-flex; align-items: center; gap: 0.35rem;
+      color: var(--muted); font-size: 0.75rem; font-weight: 700;
+      letter-spacing: 1px; text-transform: uppercase; text-decoration: none;
+      transition: color 0.2s;
+    }
+    .back-link:hover { color: var(--cyan); }
+
+    .shield-wrap {
+      display: flex; justify-content: center; margin-bottom: 1.5rem;
+    }
+    .shield {
+      width: 64px; height: 64px; border-radius: 50%;
+      background: linear-gradient(135deg, rgba(255,68,68,0.15), rgba(255,68,68,0.05));
+      border: 1px solid rgba(255,68,68,0.4);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.75rem;
+      box-shadow: var(--red-glow);
+    }
+
+    .card-title {
+      font-family: 'Orbitron', sans-serif; font-weight: 900;
+      font-size: 1.3rem; color: var(--text); text-align: center;
+      letter-spacing: 2px; margin-bottom: 0.4rem;
+    }
+    .card-sub {
+      text-align: center; color: var(--muted); font-size: 0.82rem;
+      margin-bottom: 2rem; line-height: 1.6;
+    }
+
+    .field { margin-bottom: 1.25rem; }
+    .field label {
+      display: block; font-size: 0.7rem; font-weight: 700;
+      letter-spacing: 2px; text-transform: uppercase; color: var(--muted);
+      margin-bottom: 0.45rem;
+    }
+    .field input {
+      width: 100%; background: rgba(5,10,20,0.7);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 0.75rem 1rem; color: var(--text);
+      font-family: 'Exo 2', sans-serif; font-size: 0.9rem;
+      outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .field input:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(0,212,255,0.08); }
+    .field input.error { border-color: var(--red); box-shadow: 0 0 0 3px rgba(255,68,68,0.08); }
+    .field input::placeholder { color: var(--muted); }
+
+    .pw-wrap { position: relative; }
+    .pw-wrap input { padding-right: 2.8rem; }
+    .eye-btn {
+      position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%);
+      background: none; border: none; color: var(--muted); cursor: pointer;
+      font-size: 1rem; padding: 0.2rem; transition: color 0.2s;
+    }
+    .eye-btn:hover { color: var(--cyan); }
+
+    .error-msg {
+      background: rgba(255,68,68,0.08); border: 1px solid rgba(255,68,68,0.3);
+      border-radius: 8px; padding: 0.7rem 1rem;
+      color: #ff7a7a; font-size: 0.82rem; font-weight: 600;
+      margin-bottom: 1.25rem; display: none; align-items: center; gap: 0.5rem;
+    }
+    .error-msg.show { display: flex; }
+
+    .attempts-warn {
+      text-align: center; color: #ff9800; font-size: 0.75rem; font-weight: 700;
+      letter-spacing: 1px; margin-bottom: 0.75rem; display: none;
+    }
+    .attempts-warn.show { display: block; }
+
+    .submit-btn {
+      width: 100%; padding: 0.9rem;
+      background: linear-gradient(135deg, #ff4e00, #ff9c00);
+      color: #fff; font-family: 'Exo 2', sans-serif;
+      font-weight: 700; font-size: 0.9rem; letter-spacing: 2px;
+      text-transform: uppercase; border: none; border-radius: 8px;
+      cursor: pointer; box-shadow: 0 0 30px rgba(255,100,0,0.3);
+      transition: all 0.3s; margin-top: 0.5rem;
+    }
+    .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 0 45px rgba(255,120,0,0.5); filter: brightness(1.08); }
+    .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .lockout-screen {
+      text-align: center; display: none; padding: 1rem 0;
+    }
+    .lockout-screen.show { display: block; }
+    .lockout-icon { font-size: 3rem; margin-bottom: 1rem; }
+    .lockout-title { font-family:'Orbitron',sans-serif; font-size:1rem; color: var(--red); margin-bottom: 0.5rem; letter-spacing: 1px; }
+    .lockout-msg { color: var(--muted); font-size: 0.82rem; line-height: 1.6; }
+    .lockout-timer { font-family:'Orbitron',sans-serif; font-size:1.5rem; color: #ff9800; margin: 1rem 0; }
+
+    .form-inner { }
+
+    .security-note {
+      display: flex; align-items: center; gap: 0.5rem;
+      margin-top: 1.5rem; padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted); font-size: 0.72rem; font-weight: 600;
+      letter-spacing: 0.5px; justify-content: center;
+    }
+    .security-note span { opacity: 0.6; }
+
+    .spinner { width:18px;height:18px;border:2px solid rgba(255,255,255,0.3);border-top-color:#fff;border-radius:50%;animation:spin 0.7s linear infinite;display:inline-block;vertical-align:middle;margin-right:0.5rem; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="glow-orb"></div>
+
+  <div class="card">
+    <a href="index.html" class="back-link">← Back</a>
+
+    <div class="shield-wrap"><div class="shield">🛡</div></div>
+    <div class="card-title">Admin Access</div>
+    <div class="card-sub">Restricted area. Authorised personnel only.</div>
+
+    <!-- Lockout Screen -->
+    <div class="lockout-screen" id="lockout">
+      <div class="lockout-icon">🔒</div>
+      <div class="lockout-title">Access Temporarily Locked</div>
+      <div class="lockout-msg">Too many failed attempts. Please wait before trying again.</div>
+      <div class="lockout-timer" id="lockout-timer">5:00</div>
+      <div class="lockout-msg">Access will resume automatically.</div>
+    </div>
+
+    <!-- Login Form -->
+    <div class="form-inner" id="form-inner">
+      <div class="error-msg" id="error-msg">
+        <span>⚠</span><span id="error-text">Invalid credentials.</span>
+      </div>
+      <div class="attempts-warn" id="attempts-warn" id="attempts-warn"></div>
+
+      <div class="field">
+        <label for="username">Username</label>
+        <input type="text" id="username" placeholder="Enter username" autocomplete="off" spellcheck="false"/>
+      </div>
+
+      <div class="field">
+        <label for="passcode">Access Code</label>
+        <div class="pw-wrap">
+          <input type="password" id="passcode" placeholder="Enter access code" autocomplete="off" spellcheck="false"/>
+          <button class="eye-btn" type="button" id="eye-btn" onclick="togglePw()" title="Show/hide">👁</button>
+        </div>
+      </div>
+
+      <button class="submit-btn" id="submit-btn" onclick="handleLogin()">🔐 Verify & Enter</button>
+
+      <div class="security-note">
+        <span>🔒</span><span>All access attempts are logged and monitored</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Clear any stale lockout from previous sessions
+    sessionStorage.removeItem('adm_attempts');
+    sessionStorage.removeItem('adm_locked_until');
+
+    const VALID_USERNAME = 'limon';
+    const VALID_CODE = 'P5245.0033.2022';
+    const MAX_ATTEMPTS = 5;
+    const LOCKOUT_SECS = 300;
+
+    let attempts = 0;
+    let lockTimer = null;
+
+    function togglePw() {
+      const inp = document.getElementById('passcode');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+
+    function showLockout(seconds) {
+      document.getElementById('lockout').classList.add('show');
+      document.getElementById('form-inner').style.display = 'none';
+      let remaining = seconds;
+      updateTimer(remaining);
+      clearInterval(lockTimer);
+      lockTimer = setInterval(() => {
+        remaining--;
+        updateTimer(remaining);
+        if (remaining <= 0) {
+          clearInterval(lockTimer);
+          attempts = 0;
+          document.getElementById('lockout').classList.remove('show');
+          document.getElementById('form-inner').style.display = '';
+        }
+      }, 1000);
+    }
+
+    function updateTimer(s) {
+      const m = Math.floor(s / 60), sec = s % 60;
+      document.getElementById('lockout-timer').textContent =
+        String(m).padStart(2,'0') + ':' + String(sec).padStart(2,'0');
+    }
+
+    function handleLogin() {
+      const username = document.getElementById('username').value.trim();
+      const passcode = document.getElementById('passcode').value.trim();
+      const btn = document.getElementById('submit-btn');
+      const errBox = document.getElementById('error-msg');
+      const errText = document.getElementById('error-text');
+      const warnBox = document.getElementById('attempts-warn');
+
+      errBox.classList.remove('show');
+      warnBox.classList.remove('show');
+      document.getElementById('username').classList.remove('error');
+      document.getElementById('passcode').classList.remove('error');
+
+      if (!username || !passcode) {
+        errText.textContent = 'Please enter both username and access code.';
+        errBox.classList.add('show');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> Verifying…';
+
+      setTimeout(() => {
+        const userOk = username.toLowerCase() === VALID_USERNAME.toLowerCase();
+        const codeOk = passcode === VALID_CODE;
+
+        if (userOk && codeOk) {
+          sessionStorage.setItem('adm_auth', 'granted');
+          sessionStorage.setItem('adm_user', username);
+          btn.innerHTML = '✅ Access Granted — Redirecting…';
+          btn.style.background = 'linear-gradient(135deg, #00c853, #00e676)';
+          setTimeout(() => { window.location.href = 'admin.html'; }, 900);
+        } else {
+          attempts++;
+          document.getElementById('username').classList.add('error');
+          document.getElementById('passcode').classList.add('error');
+
+          const left = MAX_ATTEMPTS - attempts;
+          if (left <= 0) {
+            showLockout(LOCKOUT_SECS);
+          } else {
+            errText.textContent = 'Invalid username or access code. Please try again.';
+            errBox.classList.add('show');
+            if (left <= 2) {
+              warnBox.textContent = '⚠ ' + left + ' attempt' + (left === 1 ? '' : 's') + ' remaining before lockout.';
+              warnBox.classList.add('show');
+            }
+            btn.disabled = false;
+            btn.innerHTML = '🔐 Verify & Enter';
+          }
+        }
+      }, 800);
+    }
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') handleLogin();
+    });
+  </script>
+</body>
+</html>
